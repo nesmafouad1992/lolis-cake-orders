@@ -71,7 +71,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
 </style>
 </head>
 <body>
-<!-- build 2026-11-26-v20 -->
+<!-- build 2026-12-04-v21 -->
 <header><img class="hlogo" id="hlogo" alt="Loli’s Cake"><h1>Loli's Cake</h1></header>
 <div class="drip"></div>
 <nav>
@@ -143,7 +143,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
     <div class="card" style="padding:12px"><label for="yr" style="margin-top:0">السنة</label><input id="yr" type="number" inputmode="numeric" min="2000" max="2100"></div>
     <div id="hbox"></div>
     <button class="btn" id="hpdf">حمّل السجل PDF</button>
-    <div class="card" style="padding:12px;margin-top:12px"><b>نسخة احتياطية</b><div class="muted" style="margin:4px 0 8px">الأوردرات محفوظة على المتصفح بس. خد نسخة في آخر كل يوم بعد الأوردرات: دوس «احفظ على درايف» واختار Drive والحساب.</div>
+    <div class="card" style="padding:12px;margin-top:12px"><b>نسخة احتياطية</b><div class="muted" style="margin:4px 0 8px">الأوردرات محفوظة على المتصفح بس. خد نسخة في آخر كل يوم بعد الأوردرات: دوس «احفظ على درايف (مباشر)» وهيرفع على حساب نسمة وحسابك الاتنين.</div>
     <button class="btn" id="gd" style="background:#1a73e8;color:#fff">احفظ على درايف (مباشر)</button>
     <button class="btn" id="bk">حفظ نسخة احتياطية</button>
     <button class="btn" id="shr">احفظ على درايف / مشاركة</button>
@@ -443,48 +443,72 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
 
   if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(!document.getElementById('ov')||document.getElementById('ov').className.indexOf('show')<0)location.reload()})})}
   tab(1);
-  var GCID='1005522057178-fitdu7dvj2srdjgok5t259uiuqvij7k9.apps.googleusercontent.com',GMAIL='nesma.mohamed.fouad@gmail.com';
+  var GCID='1005522057178-fitdu7dvj2srdjgok5t259uiuqvij7k9.apps.googleusercontent.com',GMAIL='';
   function LS(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
   function banner(t){var b=document.getElementById('gdban');if(!b){b=document.createElement('div');b.id='gdban';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#fff3cd;color:#5c3b00;border:2px solid #e0a800;border-radius:14px;padding:12px 14px;line-height:1.8;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)';document.body.appendChild(b)}b.innerHTML=t+'<div style="margin-top:8px"><button id="gdbk" style="padding:8px 12px;border-radius:10px;border:0;background:#1a73e8;color:#fff;margin-left:6px">حفظ نسخة على التليفون دلوقتي</button><button id="gdx" style="padding:8px 12px;border-radius:10px;border:1px solid #999;background:#fff">إغلاق</button></div>';document.getElementById('gdx').onclick=function(){b.remove()};document.getElementById('gdbk').onclick=function(){b.remove();$('bk').onclick()}}
   function failBanner(why){banner('⚠️ النسخة التلقائية على درايف ما اتعملتش النهاردة: '+why+'<br>مفيش أوردرات ضاعت، هي لسه على التليفون. دوس الزرار تحت علشان تحفظ نسخة على التليفون دلوقتي، وبلغ المساعد وهو يقولك أحسن حل.')}
-  function showAuto(){var e=$('autost');if(e)e.textContent=LS('gd_auto_msg')?('النسخة التلقائية: '+LS('gd_auto_msg')):'النسخة التلقائية على درايف: بتشتغل أول مرة تفتح فيها التطبيق كل يوم (لو فيه أوردرات ونت).'}
-  function startAuth(silent){
+  function showAuto(){var e=$('autost');if(e)e.textContent=LS('gd_auto_msg')?('النسخة التلقائية: '+LS('gd_auto_msg')):'النسخة التلقائية على درايف (حساب نسمة وحسابك): بتشتغل أول مرة تفتح فيها التطبيق كل يوم (لو فيه أوردرات ونت).'}
+  var ACCS=[{e:'nesma.mohamed.fouad@gmail.com',n:'حساب نسمة'},{e:'hamada.hisham254@gmail.com',n:'حسابك (hamada.hisham254)'}];
+  function okK(i){return i?'gd_ok'+i:'gd_ok'}
+  function tryK(i){return i?'gd_try'+i:'gd_try'}
+  function startAuth(silent,i,chain){
     var st=String(Math.random()).slice(2);try{sessionStorage.setItem('gd_state',st);localStorage.setItem('gd_state',st)}catch(e){}
-    LS('gd_mode',silent?'auto':'manual');
+    LS('gd_mode',silent?'auto':'manual');LS('gd_acct',String(i));LS('gd_chain',chain?'1':'');
     var ru=location.origin+location.pathname;
-    location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+encodeURIComponent(GCID)+'&redirect_uri='+encodeURIComponent(ru)+'&response_type=token&scope='+encodeURIComponent('https://www.googleapis.com/auth/drive.file')+'&login_hint='+encodeURIComponent(GMAIL)+'&state='+st+'&include_granted_scopes=true'+(silent?'&prompt=none':'');
+    location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+encodeURIComponent(GCID)+'&redirect_uri='+encodeURIComponent(ru)+'&response_type=token&scope='+encodeURIComponent('https://www.googleapis.com/auth/drive.file')+'&login_hint='+encodeURIComponent(ACCS[i].e)+'&state='+st+'&include_granted_scopes=true'+(silent?'&prompt=none':'');
   }
-  $('gd').onclick=function(){startAuth(false)};
-  function gdUpload(tok,auto){
+  $('gd').onclick=function(){LS('gd_res','');var i=0;startAuth(false,i,true)};
+  function resList(){try{return JSON.parse(LS('gd_res')||'[]')}catch(e){return[]}}
+  function pushRes(i,ok,why,name){var r=resList();r.push({i:i,ok:ok,why:why||'',name:name||''});LS('gd_res',JSON.stringify(r))}
+  function whyTxt(w){return w==='quota'?'المساحة مليانة':w==='net'?'مفيش نت':w==='auth'?'محتاجة تسجيل دخول/موافقة جوجل (دوس «احفظ على درايف (مباشر)» مرة)':w==='denied'?'اتلغى أو اتمنع الوصول':('خطأ من جوجل '+w)}
+  function gdUpload(tok){
     var name='cake-orders-backup-'+today()+'.json',data=JSON.stringify({app:'cake_orders',v:1,orders:orders}),b='lolibnd'+Date.now();
     var body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:name,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--';
-    if(!auto)msg('جاري الرفع على درايف...');
-    fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'multipart/related; boundary='+b},body:body})
+    return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'multipart/related; boundary='+b},body:body})
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j,s:r.status}})})
-    .then(function(x){if(auto){if(x.ok&&x.j.id){LS('gd_ok',today());LS('gd_auto_msg','✅ اتعملت نسخة على درايف '+today())}else if(/quota/i.test(JSON.stringify(x.j))){LS('gd_auto_msg','❌ فشلت '+today()+': مساحة درايف مليانة. فضّي مساحة.');failBanner('مساحة درايف للحساب مليانة.')}else{LS('gd_auto_msg','❌ فشلت '+today()+' ('+x.s+')');failBanner('خطأ من جوجل ('+x.s+').')};showAuto();toast(LS('gd_auto_msg').slice(0,40));return}
-      if(x.ok&&x.j.id){LS('gd_ok',today());msg('✅ تم الرفع على Google Drive: <b>'+x.j.name+'</b> (حساب '+GMAIL+'). هتلاقيه في «Drive الخاص بي».');toast('تم الرفع على درايف')}
-      else if(/quota/i.test(JSON.stringify(x.j)))msg('الرفع فشل: مساحة Google Drive للحساب '+GMAIL+' مليانة. فضّي مساحة (امسح ملفات أو صور قديمة من drive.google.com أو من Google One) وجرب تاني، أو استخدم «مشاركة النسخة كنص».');
-      else msg('الرفع فشل ('+x.s+'): '+((x.j&&x.j.error&&x.j.error.message)||'خطأ')+'<br>'+HOWDRIVE)})
-    .catch(function(e){if(auto){LS('gd_auto_msg','❌ فشلت '+today()+' (النت)');showAuto();failBanner('مفيش نت.');return}msg('الرفع فشل (net): اتأكد من الإنترنت وجرب تاني.<br>'+HOWDRIVE)});
+    .then(function(x){if(x.ok&&x.j.id)return{ok:1,name:x.j.name};return{ok:0,why:/quota/i.test(JSON.stringify(x.j))?'quota':String(x.s)}})
+    .catch(function(){return{ok:0,why:'net'}});
+  }
+  function nextAcct(i,auto,chain){
+    if(!chain)return -1;
+    for(var j=i+1;j<ACCS.length;j++){if(!auto||(LS(okK(j))!==today()&&LS(tryK(j))!==today()))return j}
+    return -1;
+  }
+  function finish(auto){
+    var r=resList(),bad=r.filter(function(x){return!x.ok}),goods=r.filter(function(x){return x.ok});
+    var okTxt=goods.map(function(x){return '✅ '+ACCS[x.i].n}).join(' و ');
+    var badTxt=bad.map(function(x){return '❌ '+ACCS[x.i].n+': '+whyTxt(x.why)}).join('<br>');
+    if(auto){
+      if(!bad.length)LS('gd_auto_msg','✅ اتعملت نسخة على '+(goods.length>1?'الحسابين':'درايف')+' '+today());
+      else LS('gd_auto_msg','⚠️ '+today()+' '+(goods.length?okTxt+' | ':'')+bad.map(function(x){return ACCS[x.i].n+' فشل'}).join('، '));
+      showAuto();
+      if(bad.length)failBanner(bad.map(function(x){return ACCS[x.i].n+': '+whyTxt(x.why)}).join(' — '));
+      toast(LS('gd_auto_msg').slice(0,40));
+    }else{
+      var m=(goods.length?'✅ تم الرفع على Google Drive: <b>cake-orders-backup-'+today()+'.json</b><br>'+goods.map(function(x){return ACCS[x.i].n+' ('+ACCS[x.i].e+')'}).join('<br>')+'<br>هتلاقيه في «Drive الخاص بي».':'');
+      if(bad.length)m+=(m?'<br><br>':'')+badTxt+'<br>'+HOWDRIVE;
+      msg(m);
+      toast(bad.length?'في حساب فشل':'تم الرفع على الحسابين');
+    }
   }
   (function(){
     var h=location.hash||'';if(h.indexOf('access_token')<0&&h.indexOf('error=')<0)return;
     var p={};h.replace(/^#/,'').split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))});
     try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-    var auto=LS('gd_mode')==='auto';LS('gd_mode','');LS('gd_try',today());
+    var auto=LS('gd_mode')==='auto',i=parseInt(LS('gd_acct')||'0',10)||0,chain=LS('gd_chain')==='1';LS('gd_mode','');LS(tryK(i),today());
     if(!auto)tab(3);
     var st='';try{st=sessionStorage.getItem('gd_state')||localStorage.getItem('gd_state')||''}catch(e){}
-    if(auto&&(p.error||!p.access_token||(st&&p.state!==st))){LS('gd_auto_msg','⚠️ محتاجة تسجيل دخول جوجل. دوس «احفظ على درايف (مباشر)» مرة.');showAuto();failBanner('جوجل طلبت تسجيل دخول. روح تبويب النسخ الاحتياطي ودوس «احفظ على درايف (مباشر)» مرة.');return}
-    if(p.error){msg('درايف: '+(p.error==='access_denied'?'اتلغى أو اتمنع الوصول':p.error)+'<br>'+HOWDRIVE);return}
-    if(!p.access_token||(st&&p.state!==st)){msg('تعذر تسجيل الدخول لدرايف.<br>'+HOWDRIVE);return}
-    gdUpload(p.access_token,auto);
+    function after(){var j=nextAcct(i,auto,chain);if(j>=0){if(!auto)msg('تم '+ACCS[i].n+'... جاري الانتقال لـ '+ACCS[j].n);setTimeout(function(){startAuth(auto,j,chain)},auto?0:600)}else{LS('gd_chain','');finish(auto)}}
+    if(p.error||!p.access_token||(st&&p.state!==st)){pushRes(i,0,p.error==='access_denied'?'denied':'auth');after();return}
+    if(!auto)msg('جاري الرفع على '+ACCS[i].n+'...');
+    gdUpload(p.access_token).then(function(r){if(r.ok){LS(okK(i),today());pushRes(i,1,'',r.name)}else pushRes(i,0,r.why);after()});
   })();
   showAuto();
   setTimeout(function(){
     try{if(location.hash.indexOf('access_token')>=0||location.hash.indexOf('error=')>=0)return;
-    if(!orders.length||LS('gd_ok')===today()||LS('gd_try')===today()||navigator.onLine===false)return;
+    if(!orders.length||navigator.onLine===false)return;
     if(document.getElementById('ov')&&document.getElementById('ov').className.indexOf('show')>=0)return;
-    LS('gd_try',today());startAuth(true)}catch(e){}
+    for(var i=0;i<ACCS.length;i++){if(LS(okK(i))!==today()&&LS(tryK(i))!==today()){LS('gd_res','');startAuth(true,i,true);return}}}catch(e){}
   },1500);
 })();
 </script>
