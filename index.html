@@ -476,7 +476,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
     var body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(fid?{name:name,mimeType:'application/json',parents:[fid]}:{name:name,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--';
     return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'multipart/related; boundary='+b},body:body})
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j,s:r.status}})})
-    .then(function(x){if(x.ok&&x.j.id)return{ok:1,name:x.j.name,id:x.j.id};return{ok:0,why:/quota/i.test(JSON.stringify(x.j))?'quota':String(x.s)}})
+    .then(function(x){if(x.ok&&x.j.id)return{ok:1,name:x.j.name,id:x.j.id,good:bkGood(data)};return{ok:0,why:/quota/i.test(JSON.stringify(x.j))?'quota':String(x.s)}})
     .catch(function(){return{ok:0,why:'net'}});
   }
   function gdUpload(tok,i){
@@ -492,6 +492,12 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
     })
     .then(function(fid){return gdUp(tok,fid)})
     .catch(function(e){return{ok:0,why:/^(lf|cf)/.test(e&&e.message)?'folder '+e.message:'net'}});
+  }
+  function bkGood(txt){
+    try{
+      var d=JSON.parse(txt);
+      return !!(d&&d.app==='cake_orders'&&Array.isArray(d.orders)&&d.orders.length>0);
+    }catch(e){return false}
   }
   var BKRE=/^cake-orders-backup-\d{4}-\d{2}-\d{2}\.json$/;
   function gdKeepLatest(tok,keepId){
@@ -545,6 +551,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
       if(!r.ok){pushRes(i,0,r.why);after();return}
       LS(okK(i),today());pushRes(i,1,'',r.name);
       if(i)return after();
+      if(!r.good){LS('gd_keep','skip-bad-backup');after();return}
       gdKeepLatest(p.access_token,r.id).then(function(k){LS('gd_keep','n'+k.deleted+'/'+k.tried);after()});
     });
   })();
