@@ -45,6 +45,11 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
 .stat span{color:var(--muted);font-size:14px}
 .ord{display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer;margin-bottom:10px;padding:12px 14px}
 .ord .no{font:800 18px "Baloo Bhaijaan 2",Tajawal,sans-serif;color:var(--pink-d)}
+.dchip{display:inline-block;margin:6px 0 4px;padding:4px 12px;border-radius:999px;background:var(--blue);border:2px solid var(--pink-d);color:var(--pink-d);font:800 16px "Baloo Bhaijaan 2",Tajawal,sans-serif;line-height:1.5}
+.dchip .dic{vertical-align:-3px;margin-left:2px}
+.ord.done .dchip{background:#c9ebd2;border-color:#6fc287;color:#1f7a3d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ord.done .dchip{background:#2a5a40;border-color:#3f8f5c;color:#7fe0a0}}
+:root[data-theme="dark"] .ord.done .dchip{background:#2a5a40;border-color:#3f8f5c;color:#7fe0a0}
 .ord.done{background:#e1f4e6;border-color:#6fc287}
 .ord.done .no{color:#1f7a3d}
 .ord.done .st{color:#1f7a3d;font-weight:800}
@@ -262,7 +267,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
     var L=$('list');
     if(!arr.length){L.innerHTML='<div class="empty">مفيش أوردرات في الشهر ده. اضغط «أوردر جديد» وابدأ.</div>';return}
     L.innerHTML=arr.map(function(o){
-      return '<div class="card ord'+(o.done?' done':'')+'" data-no="'+o.no+'">'+(oImgs(o).length?'<img class="thumb" src="'+oImgs(o)[0]+'" alt="">':'')+'<div style="flex:1"><span class="no">#'+o.no+'</span> <b>'+esc(o.name)+'</b><div class="muted">استلام: '+esc(dAr(o.date))+'</div>'+
+      return '<div class="card ord'+(o.done?' done':'')+'" data-no="'+o.no+'">'+(oImgs(o).length?'<img class="thumb" src="'+oImgs(o)[0]+'" alt="">':'')+'<div style="flex:1"><span class="no">#'+o.no+'</span> <b>'+esc(o.name)+'</b><div class="dchip"><svg class="dic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 10h14v10H5z"/></svg> '+esc(dAr(o.date))+(o.time?' · '+esc(o.time):'')+'</div>'+
         '<span class="tag '+(o.delivery?'':'p')+'">'+(o.delivery?'توصيل':'استلام')+'</span></div><div style="text-align:left"><b>'+fmt(o.total)+' ج.م</b><div class="muted'+(o.done?' st':'')+'">'+(o.done?'✓ اكتمل':(rem(o)>0?'متبقي '+fmt(rem(o)):'مدفوع بالكامل'))+'</div></div></div>';
     }).join('');
     Array.prototype.forEach.call(L.querySelectorAll('.ord'),function(el){
