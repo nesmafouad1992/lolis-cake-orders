@@ -71,7 +71,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
 </style>
 </head>
 <body>
-<!-- build 2026-12-04-v21 -->
+<!-- build 2026-12-05-v22 -->
 <header><img class="hlogo" id="hlogo" alt="Loli’s Cake"><h1>Loli's Cake</h1></header>
 <div class="drip"></div>
 <nav>
@@ -461,13 +461,27 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
   function resList(){try{return JSON.parse(LS('gd_res')||'[]')}catch(e){return[]}}
   function pushRes(i,ok,why,name){var r=resList();r.push({i:i,ok:ok,why:why||'',name:name||''});LS('gd_res',JSON.stringify(r))}
   function whyTxt(w){return w==='quota'?'المساحة مليانة':w==='net'?'مفيش نت':w==='auth'?'محتاجة تسجيل دخول/موافقة جوجل (دوس «احفظ على درايف (مباشر)» مرة)':w==='denied'?'اتلغى أو اتمنع الوصول':('خطأ من جوجل '+w)}
-  function gdUpload(tok){
+  function gdUp(tok,fid){
     var name='cake-orders-backup-'+today()+'.json',data=JSON.stringify({app:'cake_orders',v:1,orders:orders}),b='lolibnd'+Date.now();
-    var body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:name,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--';
+    var body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(fid?{name:name,mimeType:'application/json',parents:[fid]}:{name:name,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--';
     return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'multipart/related; boundary='+b},body:body})
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j,s:r.status}})})
     .then(function(x){if(x.ok&&x.j.id)return{ok:1,name:x.j.name};return{ok:0,why:/quota/i.test(JSON.stringify(x.j))?'quota':String(x.s)}})
     .catch(function(){return{ok:0,why:'net'}});
+  }
+  function gdUpload(tok,i){
+    if(!i)return gdUp(tok,'');
+    var H={'Authorization':'Bearer '+tok,'Content-Type':'application/json'},FN='lolis cake backup';
+    return fetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='"+FN+"' and mimeType='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id)',{headers:H})
+    .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j,s:r.status}})})
+    .then(function(x){
+      if(x.ok&&x.j.files&&x.j.files.length)return x.j.files[0].id;
+      if(!x.ok)throw new Error('lf'+x.s);
+      return fetch('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:H,body:JSON.stringify({name:FN,mimeType:'application/vnd.google-apps.folder'})})
+      .then(function(r){return r.json().then(function(j){if(!r.ok||!j.id)throw new Error('cf'+r.status);return j.id})});
+    })
+    .then(function(fid){return gdUp(tok,fid)})
+    .catch(function(e){return{ok:0,why:/^(lf|cf)/.test(e&&e.message)?'folder '+e.message:'net'}});
   }
   function nextAcct(i,auto,chain){
     if(!chain)return -1;
@@ -501,7 +515,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
     function after(){var j=nextAcct(i,auto,chain);if(j>=0){if(!auto)msg('تم '+ACCS[i].n+'... جاري الانتقال لـ '+ACCS[j].n);setTimeout(function(){startAuth(auto,j,chain)},auto?0:600)}else{LS('gd_chain','');finish(auto)}}
     if(p.error||!p.access_token||(st&&p.state!==st)){pushRes(i,0,p.error==='access_denied'?'denied':'auth');after();return}
     if(!auto)msg('جاري الرفع على '+ACCS[i].n+'...');
-    gdUpload(p.access_token).then(function(r){if(r.ok){LS(okK(i),today());pushRes(i,1,'',r.name)}else pushRes(i,0,r.why);after()});
+    gdUpload(p.access_token,i).then(function(r){if(r.ok){LS(okK(i),today());pushRes(i,1,'',r.name)}else pushRes(i,0,r.why);after()});
   })();
   showAuto();
   setTimeout(function(){
