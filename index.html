@@ -476,7 +476,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
     var body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(fid?{name:name,mimeType:'application/json',parents:[fid]}:{name:name,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--';
     return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'multipart/related; boundary='+b},body:body})
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j,s:r.status}})})
-    .then(function(x){if(x.ok&&x.j.id)return{ok:1,name:x.j.name};return{ok:0,why:/quota/i.test(JSON.stringify(x.j))?'quota':String(x.s)}})
+    .then(function(x){if(x.ok&&x.j.id)return{ok:1,name:x.j.name,id:x.j.id};return{ok:0,why:/quota/i.test(JSON.stringify(x.j))?'quota':String(x.s)}})
     .catch(function(){return{ok:0,why:'net'}});
   }
   function gdUpload(tok,i){
@@ -492,6 +492,22 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
     })
     .then(function(fid){return gdUp(tok,fid)})
     .catch(function(e){return{ok:0,why:/^(lf|cf)/.test(e&&e.message)?'folder '+e.message:'net'}});
+  }
+  var BKRE=/^cake-orders-backup-\d{4}-\d{2}-\d{2}\.json$/;
+  function gdKeepLatest(tok,keepId){
+    var H={'Authorization':'Bearer '+tok};
+    var q="name contains 'cake-orders-backup-' and trashed=false";
+    return fetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(q)+'&fields=files(id,name)&pageSize=200&orderBy=createdTime desc',{headers:H})
+    .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+    .then(function(x){
+      if(!x.ok||!x.j||!Array.isArray(x.j.files))return{ok:0,tried:0,deleted:0};
+      var old=x.j.files.filter(function(f){return f&&f.id!==keepId&&BKRE.test(f.name||'')});
+      return Promise.all(old.map(function(f){
+        return fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(f.id),{method:'DELETE',headers:H})
+        .then(function(r){return r.ok||r.status===404}).catch(function(){return false});
+      })).then(function(res){return{ok:1,tried:old.length,deleted:res.filter(Boolean).length}});
+    })
+    .catch(function(){return{ok:0,tried:0,deleted:0}});
   }
   function nextAcct(i,auto,chain){
     if(!chain)return -1;
@@ -525,7 +541,12 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink-d);
     function after(){var j=nextAcct(i,auto,chain);if(j>=0){if(!auto)msg('تم '+ACCS[i].n+'... جاري الانتقال لـ '+ACCS[j].n);setTimeout(function(){startAuth(auto,j,chain)},auto?0:600)}else{LS('gd_chain','');finish(auto)}}
     if(p.error||!p.access_token||(st&&p.state!==st)){pushRes(i,0,p.error==='access_denied'?'denied':'auth');after();return}
     if(!auto)msg('جاري الرفع على '+ACCS[i].n+'...');
-    gdUpload(p.access_token,i).then(function(r){if(r.ok){LS(okK(i),today());pushRes(i,1,'',r.name)}else pushRes(i,0,r.why);after()});
+    gdUpload(p.access_token,i).then(function(r){
+      if(!r.ok){pushRes(i,0,r.why);after();return}
+      LS(okK(i),today());pushRes(i,1,'',r.name);
+      if(i)return after();
+      gdKeepLatest(p.access_token,r.id).then(function(k){LS('gd_keep','n'+k.deleted+'/'+k.tried);after()});
+    });
   })();
   showAuto();
   setTimeout(function(){
